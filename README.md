@@ -5,9 +5,11 @@ IBM Cloud API key + instance CRN, lists its catalogs, Spark engines and Spark la
 notebook on a Spark lab with `spark` connected to the catalogs you tick.
 
 ```bash
-pip install ./jupyterlab-wxd      # from this repository (JupyterLab 4.x)
+pip install git+https://github.com/rkarthik29/jupyterlab_wxd.git     # JupyterLab 4.x
 jupyter lab
 ```
+
+or from a clone: `pip install .`. The sidebar is prebuilt (`labextension/`), so Node.js isn't needed to install.
 
 1. Click the database icon in the left bar.
 2. Enter the API key and instance CRN → **Connect** (the base URL comes from the CRN's region). With
@@ -63,8 +65,9 @@ JupyterLab (browser) ──/wxd/api──▶ Jupyter server extension ──REST
 - Code runs in the lab: paths like `open("data.csv")` refer to the lab's files (`/home/spark/shared`).
 - A Spark lab is a small standalone cluster: one running SparkSession takes its executors.
 
-Inside a Spark lab's own JupyterLab (as started by the Streamlit app) the same sidebar shows only the
-notebook section, working with the lab's *watsonx.data Spark* kernels.
+Inside a Spark lab's own JupyterLab (as started by the
+[watsonx.data dynamic Spark demo](https://github.com/rkarthik29/watsonx_data_dynamic_spark_engine) app) the same
+sidebar shows only the notebook section, working with the lab's *watsonx.data Spark* kernels.
 
 ## Build
 

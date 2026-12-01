@@ -10,10 +10,8 @@ Pieces:
 import sys
 from pathlib import Path
 
-# The watsonx.data client and lab code are shared with the Streamlit app. A wheel carries copies in
-# _vendor/; a source checkout uses the repository root.
-_here = Path(__file__).resolve().parent
-VENDOR = _here / "_vendor" if (_here / "_vendor" / "wxd_lab.py").exists() else _here.parent.parent
+# watsonx.data client, Spark conf and lab gateway modules (see _vendor/README.md), imported top-level
+VENDOR = Path(__file__).resolve().parent / "_vendor"
 if str(VENDOR) not in sys.path:
     sys.path.insert(0, str(VENDOR))
 
