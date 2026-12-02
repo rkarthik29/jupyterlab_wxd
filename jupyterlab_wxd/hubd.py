@@ -3,12 +3,16 @@
     wxd-hub login                     save a connection (asks for API key + instance CRN)
     wxd-hub serve [--connection N]    run the lab hub; keeps a kernel per running Spark lab
                   [--catalogs a,b]    catalogs `spark` is ready for in new kernels (default: all)
+                  [--lab NAME|ID]     lab behind the alias kernel "wxd-lab" (default: the only running lab)
+    wxd-hub install-zeppelin [DIR]    add the %wxd interpreter to Zeppelin (default DIR: $ZEPPELIN_HOME)
     wxd-hub status                    what the running hub serves
     wxd-hub catalogs a,b              change the catalogs for new kernels ("" = all)
 
-While `serve` runs, every running lab is a Jupyter kernel named wxd-lab-<lab id> – in Zeppelin:
-    %jupyter(kernel=wxd-lab-<lab id>)
+While `serve` runs, every running lab is a Jupyter kernel named wxd-lab-<lab id>, and "wxd-lab" is the
+default lab. In Zeppelin, after `wxd-hub install-zeppelin` and a restart:
+    %wxd
     spark.sql("SHOW NAMESPACES IN iceberg_demo").show()
+(or with %wxd as the note's default interpreter, no prefix at all; %jupyter(kernel=wxd-lab-<lab id>) works too)
 
 watsonx.data's lab gateway keeps only the newest connection to a lab alive, so run one hub per user and don't
 use the same lab from JupyterLab's sidebar at the same time.
@@ -95,7 +99,7 @@ def cmd_serve(args):
              "catalogs": [x for x in (args.catalogs or "").split(",") if x], "kernels": {}}
 
     def sync():
-        state["kernels"] = specs.sync(client, state["engines"], state["kernels"], log)
+        state["kernels"] = specs.sync(client, state["engines"], state["kernels"], log, default_lab=args.lab or "")
 
     def status(_req):
         return {"user": state["user"], "crn": client.instance_crn, "catalogs": state["catalogs"] or ["(all)"],
@@ -112,9 +116,11 @@ def cmd_serve(args):
     broker = H.Broker(SOCKET, lambda: client, lambda: ",".join(state["catalogs"]) or "*", log,
                       ops={"status": status, "catalogs": set_catalogs})
     sync()
-    log.info("serving watsonx.data lab kernels for %s – %d running lab(s):", state["user"], len(state["kernels"]))
+    log.info("serving watsonx.data lab kernels for %s – %d running lab(s):", state["user"],
+             len([v for v in state["kernels"].values() if not v.get("alias")]))
     for k, v in state["kernels"].items():
-        log.info("  %%jupyter(kernel=%s)   # %s on %s", k, v["name"], v["engine_name"])
+        log.info("  %%jupyter(kernel=%s)   # %s on %s%s", k, v["name"], v["engine_name"],
+                 "  ← default: %wxd" if v.get("alias") else "")
 
     stop = threading.Event()
 
@@ -142,7 +148,8 @@ def cmd_status(_args):
     r = _request({"op": "status"})
     print(f"{r.get('user')}  ·  catalogs for new kernels: {', '.join(r.get('catalogs') or [])}")
     for k, v in (r.get("kernels") or {}).items():
-        print(f"  %jupyter(kernel={k})   # {v['name']} on {v['engine_name']}")
+        print(f"  %jupyter(kernel={k})   # {v['name']} on {v['engine_name']}"
+              + ("   ← default lab, used by %wxd" if v.get("alias") else ""))
     if not r.get("kernels"):
         print("  no running Spark labs")
 
@@ -150,6 +157,31 @@ def cmd_status(_args):
 def cmd_catalogs(args):
     r = _request({"op": "catalogs", "catalogs": args.catalogs.split(",") if args.catalogs else []})
     print("catalogs for new kernels:", ", ".join(r.get("catalogs") or []))
+
+
+def cmd_install_zeppelin(args):
+    """Create <zeppelin>/interpreter/wxd: Zeppelin's Jupyter interpreter jars + the %wxd class + its settings."""
+    import glob
+    import shutil
+    from pathlib import Path
+
+    home = Path(args.dir or os.environ.get("ZEPPELIN_HOME") or "")
+    jupyter = home / "interpreter" / "jupyter"
+    if not jupyter.is_dir():
+        sys.exit(f"No Zeppelin Jupyter interpreter at {jupyter} – pass the Zeppelin directory (or set ZEPPELIN_HOME).")
+    dest = home / "interpreter" / "wxd"
+    try:
+        dest.mkdir(exist_ok=True)
+    except PermissionError:
+        sys.exit(f"No permission to write {dest} – run this as the user that owns the Zeppelin installation.")
+    for jar in glob.glob(str(jupyter / "*.jar")):
+        shutil.copy2(jar, dest)
+    here = Path(__file__).resolve().parent / "zeppelin"
+    shutil.copy2(here / "wxd-zeppelin.jar", dest)
+    shutil.copy2(here / "interpreter-setting.json", dest)  # the folder's file wins over the jars' own
+    print(f"Installed the %wxd interpreter in {dest}. Restart Zeppelin, then in a paragraph:\n"
+          "    %wxd\n    spark.sql('SHOW NAMESPACES IN <catalog>').show()\n"
+          "Its kernel is the setting wxd.kernel (default wxd-lab = the lab of `wxd-hub serve --lab`).")
 
 
 def main(argv=None):
@@ -165,7 +197,11 @@ def main(argv=None):
     p = sub.add_parser("serve", help="run the lab hub")
     p.add_argument("--connection", help="saved connection name (default: the last one used)")
     p.add_argument("--catalogs", help="comma-separated catalogs for `spark` (default: all)")
+    p.add_argument("--lab", help='lab (name or id) behind the "wxd-lab" kernel (default: the only running lab)')
     p.set_defaults(fn=cmd_serve)
+    p = sub.add_parser("install-zeppelin", help="add the %%wxd interpreter to Zeppelin")
+    p.add_argument("dir", nargs="?", help="Zeppelin directory (default: $ZEPPELIN_HOME)")
+    p.set_defaults(fn=cmd_install_zeppelin)
     sub.add_parser("status", help="what the running hub serves").set_defaults(fn=cmd_status)
     p = sub.add_parser("catalogs", help="catalogs for new kernels")
     p.add_argument("catalogs", nargs="?", default="")

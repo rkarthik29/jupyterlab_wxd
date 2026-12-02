@@ -1,0 +1,37 @@
+[
+  {
+    "group": "wxd",
+    "name": "spark",
+    "className": "io.github.rkarthik29.wxd.WxdSparkInterpreter",
+    "defaultInterpreter": true,
+    "properties": {
+      "wxd.kernel": {
+        "envName": "WXD_KERNEL",
+        "propertyName": "wxd.kernel",
+        "defaultValue": "wxd-lab",
+        "description": "Jupyter kernel to run in: wxd-lab (the lab chosen with `wxd-hub serve --lab`) or wxd-lab-<lab id> (`wxd-hub status`)",
+        "type": "string"
+      },
+      "zeppelin.python": {
+        "envName": "PYTHON",
+        "propertyName": "zeppelin.python",
+        "defaultValue": "python",
+        "description": "Python with jupyter-client, grpcio, protobuf and jupyterlab-wxd",
+        "type": "string"
+      },
+      "zeppelin.jupyter.kernel.launch.timeout": {
+        "envName": null,
+        "propertyName": "zeppelin.jupyter.kernel.launch.timeout",
+        "defaultValue": "120000",
+        "description": "Milliseconds to wait for the kernel to start in the Spark lab",
+        "type": "number"
+      }
+    },
+    "editor": {
+      "language": "python",
+      "editOnDblClick": false,
+      "completionKey": "TAB",
+      "completionSupport": true
+    }
+  }
+]

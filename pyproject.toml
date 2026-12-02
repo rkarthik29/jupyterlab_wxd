@@ -24,6 +24,7 @@ Homepage = "https://github.com/rkarthik29/jupyterlab_wxd"
 
 [tool.hatch.build.targets.wheel]
 packages = ["jupyterlab_wxd"]
+artifacts = ["jupyterlab_wxd/zeppelin/*.jar"]
 
 
 [tool.hatch.build.targets.wheel.shared-data]

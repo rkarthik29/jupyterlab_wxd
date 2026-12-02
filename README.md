@@ -41,30 +41,36 @@ the first notebook's kernel, or use another lab.
 
 ## Zeppelin (and other Jupyter clients)
 
-Apache Zeppelin's Jupyter interpreter can run these kernels too – no JupyterLab needed. Install the package
-into the Python that Zeppelin's Jupyter interpreter uses (it already needs `jupyter-client`, `grpcio`,
-`protobuf`, `ipykernel`), then run the lab hub as the same user as Zeppelin:
+Zeppelin runs these kernels too – no JupyterLab needed – through a `%wxd` interpreter, so paragraphs don't need
+a prefix. Install the package into the Python that Zeppelin's Jupyter interpreter uses (it already needs
+`jupyter-client`, `grpcio`, `protobuf`, `ipykernel`), add the interpreter, and run the lab hub as the same user
+as Zeppelin:
 
 ```bash
 pip install git+https://github.com/rkarthik29/jupyterlab_wxd.git
-wxd-hub login                          # API key + instance CRN, saved in ~/.wxd/connections.json
-wxd-hub serve --catalogs iceberg_demo  # keep running; lists the kernels of the running labs
+wxd-hub install-zeppelin /opt/zeppelin      # as the owner of the Zeppelin install; then restart Zeppelin
+wxd-hub login                               # API key + instance CRN, saved in ~/.wxd/connections.json
+wxd-hub serve --catalogs iceberg_demo       # keep running (--lab NAME when several labs run)
 ```
 
-Every running Spark lab is then a Jupyter kernel `wxd-lab-<lab id>` (`wxd-hub status` lists them). In a
-Zeppelin paragraph:
+Create a note with **wxd** as its default interpreter and write plain Python – it runs in the Spark lab:
 
 ```
-%jupyter(kernel=wxd-lab-acc47d712073)
 spark.sql("SHOW TABLES IN iceberg_demo.tpcds_sf10").show()
 ```
 
-`spark` is ready for the `--catalogs` (default: all; change with `wxd-hub catalogs a,b`), and `wxd.catalogs()`,
-`wxd.connect(...)` work as in JupyterLab. The same works from VS Code, `jupyter console` or any Jupyter client
-(`wxd-hub serve` also takes `WXD_API_KEY` / `WXD_INSTANCE_CRN` instead of a saved connection). Like the sidebar,
-the hub keeps one connection per lab, so don't use the same lab from JupyterLab's sidebar and `wxd-hub` at the
-same time. The hub listens on `~/.wxd/hub.sock` (owner-only); set `WXD_BROKER` for both the hub and Zeppelin to
-use another path.
+(`%wxd` works in other notes.) The interpreter's kernel is its setting `wxd.kernel` (Interpreter → wxd): the
+default `wxd-lab` is the hub's default lab – the only running lab, or `--lab NAME` – and `wxd-lab-<lab id>`
+picks a specific one (`wxd-hub status` lists them; `%jupyter(kernel=wxd-lab-<lab id>)` also works). `spark` is
+ready for the `--catalogs` (default: all; change with `wxd-hub catalogs a,b`); `wxd.catalogs()` and
+`wxd.connect(...)` work as in JupyterLab.
+
+`%wxd` is a 10-line subclass of Zeppelin's own Jupyter kernel interpreter (`zeppelin/src`, prebuilt in
+`jupyterlab_wxd/zeppelin/wxd-zeppelin.jar` for Zeppelin 0.12 / Java 11). The same kernels work from VS Code,
+`jupyter console` or any Jupyter client; `wxd-hub serve` also takes `WXD_API_KEY` / `WXD_INSTANCE_CRN` instead of
+a saved connection. Like the sidebar, the hub keeps one connection per lab, so don't use the same lab from
+JupyterLab's sidebar and `wxd-hub` at the same time. The hub listens on `~/.wxd/hub.sock` (owner-only); set
+`WXD_BROKER` for both the hub and Zeppelin to use another path.
 
 Tested with the `apache/zeppelin:0.12.0` image (Python 3.9).
 

@@ -23,11 +23,15 @@ def lab_kernel_name(lab: str) -> str:
     return L.LAB_KERNEL_PREFIX + "".join(ch for ch in lab.lower() if ch.isalnum())[:12]
 
 
-def write_lab_spec(engine: str, engine_name: str, lab: str, name: str) -> str:
-    kernel = lab_kernel_name(lab)
+ALIAS = "wxd-lab"  # stable kernel name for the default lab (wxd-hub serve --lab), used by Zeppelin's %wxd
+
+
+def write_lab_spec(engine: str, engine_name: str, lab: str, name: str, kernel: str | None = None) -> str:
+    kernel = kernel or lab_kernel_name(lab)
     spec = {"argv": [sys.executable, "-m", "jupyterlab_wxd.remote_kernel", "-f", "{connection_file}",
                      "--engine", engine, "--lab", lab],
-            "display_name": f"{L.LAB_KERNEL_TITLE} · {name} ({engine_name})", "language": "python",
+            "display_name": f"{L.LAB_KERNEL_TITLE} · {name} ({engine_name})"
+                            + (" – default" if kernel == ALIAS else ""), "language": "python",
             "interrupt_mode": "message",  # interrupts travel to the lab over the control channel
             "metadata": {"debugger": False, "wxd": {"engine": engine, "lab": lab}}}
     path = kernels_dir() / kernel / "kernel.json"
@@ -38,9 +42,10 @@ def write_lab_spec(engine: str, engine_name: str, lab: str, name: str) -> str:
     return kernel
 
 
-def sync(client, engines: list[dict], previous: dict, log=None) -> dict:
+def sync(client, engines: list[dict], previous: dict, log=None, default_lab: str | None = None) -> dict:
     """Write a kernelspec per running lab (client given) and remove the others; returns
-    {kernel name: {engine, engine_name, id, name, root}}. With client None, removes them all."""
+    {kernel name: {engine, engine_name, id, name, root}}. With client None, removes them all.
+    default_lab (a lab id or name; "" = the only running lab): also keep the alias kernel "wxd-lab" for it."""
     wanted: dict[str, dict] = {}
     if client is not None:
         for e in engines:
@@ -55,6 +60,16 @@ def sync(client, engines: list[dict], previous: dict, log=None) -> dict:
                     kernel = write_lab_spec(e["id"], e["name"], lab, L.lab_name(x))
                     wanted[kernel] = {"engine": e["id"], "engine_name": e["name"], "id": lab,
                                       "name": L.lab_name(x), "root": previous.get(kernel, {}).get("root")}
+    if default_lab is not None and wanted:
+        labs = list(wanted.values())
+        target = next((v for v in labs if default_lab in (v["id"], v["name"])), None) if default_lab else \
+            (labs[0] if len(labs) == 1 else None)
+        if target:
+            write_lab_spec(target["engine"], target["engine_name"], target["id"], target["name"], kernel=ALIAS)
+            wanted[ALIAS] = {**target, "alias": True}
+        elif log:
+            log.warning("no default lab for the %s kernel: %s", ALIAS,
+                        f"{default_lab!r} is not running" if default_lab else "several labs are running – pass --lab")
     d = kernels_dir()
     if d.exists():
         for p in d.iterdir():
