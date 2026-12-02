@@ -39,6 +39,35 @@ notebook in a lab can have a running SparkSession; a second driver would get oth
 reach. Several notebooks can be open on a lab, but the second one to use `spark` gets a clear error – shut down
 the first notebook's kernel, or use another lab.
 
+## Zeppelin (and other Jupyter clients)
+
+Apache Zeppelin's Jupyter interpreter can run these kernels too – no JupyterLab needed. Install the package
+into the Python that Zeppelin's Jupyter interpreter uses (it already needs `jupyter-client`, `grpcio`,
+`protobuf`, `ipykernel`), then run the lab hub as the same user as Zeppelin:
+
+```bash
+pip install git+https://github.com/rkarthik29/jupyterlab_wxd.git
+wxd-hub login                          # API key + instance CRN, saved in ~/.wxd/connections.json
+wxd-hub serve --catalogs iceberg_demo  # keep running; lists the kernels of the running labs
+```
+
+Every running Spark lab is then a Jupyter kernel `wxd-lab-<lab id>` (`wxd-hub status` lists them). In a
+Zeppelin paragraph:
+
+```
+%jupyter(kernel=wxd-lab-acc47d712073)
+spark.sql("SHOW TABLES IN iceberg_demo.tpcds_sf10").show()
+```
+
+`spark` is ready for the `--catalogs` (default: all; change with `wxd-hub catalogs a,b`), and `wxd.catalogs()`,
+`wxd.connect(...)` work as in JupyterLab. The same works from VS Code, `jupyter console` or any Jupyter client
+(`wxd-hub serve` also takes `WXD_API_KEY` / `WXD_INSTANCE_CRN` instead of a saved connection). Like the sidebar,
+the hub keeps one connection per lab, so don't use the same lab from JupyterLab's sidebar and `wxd-hub` at the
+same time. The hub listens on `~/.wxd/hub.sock` (owner-only); set `WXD_BROKER` for both the hub and Zeppelin to
+use another path.
+
+Tested with the `apache/zeppelin:0.12.0` image (Python 3.9).
+
 ## How it works
 
 ```

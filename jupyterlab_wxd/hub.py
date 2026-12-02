@@ -317,8 +317,9 @@ class Broker:
     replies:  {"ok": true, "pid": …} | {"ok": false, "error": …}, later {"exited": "<log tail>"}
     The kernel stops when the requesting process closes the connection."""
 
-    def __init__(self, path: str, client_fn, catalogs_fn, log):
+    def __init__(self, path: str, client_fn, catalogs_fn, log, ops: dict | None = None):
         self.path, self.client_fn, self.catalogs_fn, self.log = path, client_fn, catalogs_fn, log
+        self.ops = ops or {}  # extra one-shot requests: {"op": name, …} -> reply dict
         try:
             os.unlink(path)
         except FileNotFoundError:
@@ -353,6 +354,8 @@ class Broker:
         try:
             f = conn.makefile("r")
             req = json.loads(f.readline() or "{}")
+            if req.get("op") in self.ops:
+                return self._send(conn, self.ops[req["op"]](req))
             if req.get("op") != "start":
                 return self._send(conn, {"ok": False, "error": "unknown request"})
             with open(req["connection_file"], encoding="utf-8") as fh:

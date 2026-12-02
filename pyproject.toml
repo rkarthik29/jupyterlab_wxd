@@ -16,6 +16,9 @@ dependencies = [
   "websocket-client>=1.7",
 ]
 
+[project.scripts]
+wxd-hub = "jupyterlab_wxd.hubd:main"
+
 [project.urls]
 Homepage = "https://github.com/rkarthik29/jupyterlab_wxd"
 

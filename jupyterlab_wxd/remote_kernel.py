@@ -1,7 +1,8 @@
 """The "watsonx.data Spark · <lab>" kernel process.
 
-Jupyter starts it with a connection file. It asks the Jupyter server's lab hub (hub.py) – over the private
-unix socket named in WXD_BROKER – to start an IPython kernel in the Spark lab with that connection file;
+Jupyter (or Zeppelin's Jupyter interpreter) starts it with a connection file. It asks a lab hub (hub.py) –
+the JupyterLab server extension's (socket in WXD_BROKER) or a standalone `wxd-hub serve` (~/.wxd/hub.sock) –
+to start an IPython kernel in the Spark lab with that connection file;
 the hub forwards the five ports. This process then just stays alive: when it exits or is killed, the hub
 stops the kernel in the lab. If the kernel in the lab exits, the hub says so and this process exits too
 (Jupyter then sees the kernel die and restarts it).
@@ -27,10 +28,12 @@ def main(argv=None):
     ap.add_argument("--lab", required=True)
     args = ap.parse_args(argv)
 
-    path = os.environ.get("WXD_BROKER")
-    if not path or not os.path.exists(path):
-        log("This kernel needs JupyterLab with the jupyterlab_wxd server extension, connected to watsonx.data "
-            "in the watsonx.data sidebar.")
+    # JupyterLab's server extension sets WXD_BROKER for its kernels; elsewhere (Zeppelin, VS Code, …) the
+    # standalone `wxd-hub serve` listens on ~/.wxd/hub.sock
+    path = os.environ.get("WXD_BROKER") or os.path.expanduser("~/.wxd/hub.sock")
+    if not os.path.exists(path):
+        log("No watsonx.data lab hub is running. In JupyterLab, connect in the watsonx.data sidebar; elsewhere "
+            "(e.g. Zeppelin) start one with:  wxd-hub serve")
         sys.exit(1)
     signal.signal(signal.SIGINT, signal.SIG_IGN)  # interrupts arrive as messages and go to the lab
     signal.signal(signal.SIGTERM, lambda *_: os._exit(0))  # closing the socket stops the kernel in the lab

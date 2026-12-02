@@ -26,6 +26,7 @@ import wxd_client as wc
 from . import hub as H
 from . import labsession as L
 from . import saved
+from . import specs
 
 STATE: dict = {"client": None, "user": None, "catalogs": [], "engines": [], "lab": None,
                "default_catalogs": [], "lab_kernels": {}}
@@ -348,60 +349,12 @@ def _catalogs_for_kernel() -> str:
     return ",".join(STATE["default_catalogs"]) or "*"
 
 
-def _kernels_dir() -> Path:
-    from jupyter_core.paths import jupyter_data_dir
-
-    return Path(jupyter_data_dir()) / "kernels"
-
-
-def lab_kernel_name(lab: str) -> str:
-    return L.LAB_KERNEL_PREFIX + "".join(ch for ch in lab.lower() if ch.isalnum())[:12]
-
-
-def write_lab_spec(engine: str, engine_name: str, lab: str, name: str) -> str:
-    kernel = lab_kernel_name(lab)
-    spec = {"argv": [sys.executable, "-m", "jupyterlab_wxd.remote_kernel", "-f", "{connection_file}",
-                     "--engine", engine, "--lab", lab],
-            "display_name": f"{L.LAB_KERNEL_TITLE} · {name} ({engine_name})", "language": "python",
-            "interrupt_mode": "message",  # interrupts travel to the lab over the control channel
-            "metadata": {"debugger": False, "wxd": {"engine": engine, "lab": lab}}}
-    path = _kernels_dir() / kernel / "kernel.json"
-    text = json.dumps(spec, indent=1)
-    if not path.exists() or path.read_text() != text:
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(text)
-    return kernel
+write_lab_spec = specs.write_lab_spec
 
 
 def sync_lab_specs(log=None):
     """One kernelspec per running lab while connected; none otherwise (also removes old ones)."""
-    import shutil
-
-    wanted: dict[str, dict] = {}
-    c = STATE["client"]
-    if c is not None:
-        for e in STATE["engines"]:
-            try:
-                labs = c.list_labs(e["id"])
-            except Exception:  # noqa: BLE001 - e.g. no permission, or a blip: keep what we had
-                wanted.update({k: v for k, v in STATE["lab_kernels"].items() if v["engine"] == e["id"]})
-                continue
-            for x in labs:
-                if L.is_running(x):
-                    lab = L.lab_id(x)
-                    kernel = write_lab_spec(e["id"], e["name"], lab, L.lab_name(x))
-                    old = STATE["lab_kernels"].get(kernel, {})
-                    wanted[kernel] = {"engine": e["id"], "engine_name": e["name"], "id": lab,
-                                      "name": L.lab_name(x), "root": old.get("root")}
-    d = _kernels_dir()
-    if d.exists():
-        for p in d.iterdir():
-            if (p.name == L.LAB_KERNEL_PREFIX.rstrip("-") or p.name.startswith(L.LAB_KERNEL_PREFIX)) \
-                    and p.name not in wanted:
-                shutil.rmtree(p, ignore_errors=True)
-                if log:
-                    log.info("wxd: removed kernelspec %s", p.name)
-    STATE["lab_kernels"] = wanted
+    STATE["lab_kernels"] = specs.sync(STATE["client"], STATE["engines"], STATE["lab_kernels"], log)
 
 
 def setup(server_app):
