@@ -53,9 +53,12 @@ FROM iceberg_demo.tpcds_sf10.sales_by_channel GROUP BY channel
   headers (per column; numbers take `> 100`, `<= 5`, `= 3`, `!= 0`), 50 rows per page. Up to 1,000 rows come back
   (`--limit N` to change); the note says when there were more.
 - **Chart** – drawn automatically when the result suits one: text + numbers → bar, date/time + numbers → line,
-  two numbers → scatter; several numeric columns become series, a second text column becomes colour, repeated
-  categories are summed. Numeric key columns (`…_sk`, `…_id`, `id`, `…_key`) aren't charted. No chart for one row,
-  more than 50 categories or nothing numeric. Charts are Vega-Lite, which JupyterLab renders itself.
+  exactly two numbers → scatter; several numeric columns become series, a second text column becomes colour when
+  bars share an x value, repeated categories are summed. More than 50 categories (one row each): the first 30 in
+  the query's order (so `ORDER BY … DESC` gives a top 30). Numeric identifiers (`…_sk`, `…_id`, `id`, `…_key`,
+  `…_number`, `…_num`, `…_no`) aren't charted. No automatic chart for one row, more than 8 columns (e.g.
+  `SELECT *`) or nothing numeric – `--chart bar|line|scatter` forces one. Charts are Vega-Lite, which JupyterLab
+  renders itself.
 - The Spark DataFrame is kept as `_sql` (or `--var name`) for further work; `%sql SELECT …` is the one-line form.
 - Options (before the SQL): `--limit N`, `--chart auto|bar|line|scatter|none`, `--x col`, `--y col1,col2`,
   `--var name`, `--no-table`. `wxd.show(df)` shows any Spark DataFrame the same way.
