@@ -15,7 +15,7 @@ VENDOR = Path(__file__).resolve().parent / "_vendor"
 if str(VENDOR) not in sys.path:
     sys.path.insert(0, str(VENDOR))
 
-__version__ = "0.2.0"
+__version__ = "0.3.0"
 
 
 def _jupyter_server_extension_points():

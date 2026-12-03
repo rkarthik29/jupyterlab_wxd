@@ -34,3 +34,25 @@
 .wxd-panel .wxd-radio label { margin-right: 12px; color: var(--jp-ui-font-color1); }
 .wxd-panel .wxd-caps { display: flex; flex-direction: column; gap: 4px; margin-bottom: 6px; word-break: break-word; }
 .wxd-panel p.wxd-sub { word-break: normal; overflow-wrap: anywhere; }
+/* %%sql result table */
+.wxd-sql { font-size: var(--jp-code-font-size); color: var(--jp-ui-font-color1); }
+.wxd-sql-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 2px 0 6px; }
+.wxd-sql-bar input[type="search"] { padding: 3px 6px; min-width: 200px; border: 1px solid var(--jp-border-color1);
+  background: var(--jp-layout-color0); color: var(--jp-ui-font-color1); border-radius: 3px; }
+.wxd-sql-info { color: var(--jp-ui-font-color2); }
+.wxd-sql-pager button { padding: 0 8px; cursor: pointer; border: 1px solid var(--jp-border-color1);
+  background: var(--jp-layout-color2); color: var(--jp-ui-font-color1); border-radius: 3px; }
+.wxd-sql-pager button:disabled { opacity: 0.4; cursor: default; }
+.wxd-sql-scroll { overflow-x: auto; max-height: 520px; overflow-y: auto; }
+.wxd-sql-table { border-collapse: collapse; }
+.wxd-sql-table th, .wxd-sql-table td { padding: 3px 10px; border-bottom: 1px solid var(--jp-border-color2);
+  text-align: left; white-space: nowrap; }
+.wxd-sql-table thead tr:first-child th { cursor: pointer; position: sticky; top: 0; background: var(--jp-layout-color2);
+  user-select: none; }
+.wxd-sql-table thead tr:first-child th:hover { background: var(--jp-layout-color3); }
+.wxd-sql-filters th { position: sticky; top: 24px; background: var(--jp-layout-color1); padding: 2px 4px; }
+.wxd-sql-filters input { width: 100%; min-width: 70px; box-sizing: border-box; padding: 2px 4px; font-size: inherit;
+  border: 1px solid var(--jp-border-color2); background: var(--jp-layout-color0); color: var(--jp-ui-font-color1); }
+.wxd-sql-num { text-align: right !important; font-variant-numeric: tabular-nums; }
+.wxd-sql-null { color: var(--jp-ui-font-color3); font-style: italic; }
+.wxd-sql-table tbody tr:hover { background: var(--jp-layout-color2); }

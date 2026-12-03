@@ -13,9 +13,11 @@
 import { ILabShell, JupyterFrontEnd, JupyterFrontEndPlugin } from '@jupyterlab/application';
 import { URLExt } from '@jupyterlab/coreutils';
 import { INotebookTracker, NotebookPanel } from '@jupyterlab/notebook';
+import { IRenderMimeRegistry } from '@jupyterlab/rendermime';
 import { ServerConnection } from '@jupyterlab/services';
 import { LabIcon } from '@jupyterlab/ui-components';
 import { Widget } from '@lumino/widgets';
+import { sqlTableFactory } from './sqltable';
 
 const KERNEL_PREFIX = 'wxd-spark'; // kernels installed inside a Spark lab
 const LAB_PREFIX = 'wxd-lab-'; // kernels that run in a Spark lab, one per running lab (server extension)
@@ -1060,8 +1062,10 @@ const plugin: JupyterFrontEndPlugin<void> = {
   id: 'jupyterlab-wxd:plugin',
   description: 'watsonx.data sidebar: instance, Spark lab and catalogs',
   autoStart: true,
-  requires: [INotebookTracker, ILabShell],
-  activate: (app: JupyterFrontEnd, tracker: INotebookTracker, shell: ILabShell) => {
+  requires: [INotebookTracker, ILabShell, IRenderMimeRegistry],
+  activate: (app: JupyterFrontEnd, tracker: INotebookTracker, shell: ILabShell, rendermime: IRenderMimeRegistry) => {
+    // %%sql results: sortable / filterable table (charts are Vega-Lite, rendered by JupyterLab itself)
+    rendermime.addFactory(sqlTableFactory, 0);
     const panel = new WxdPanel(app, tracker);
     shell.add(panel, 'left', { rank: 600 });
   }

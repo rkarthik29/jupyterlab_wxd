@@ -39,6 +39,29 @@ notebook in a lab can have a running SparkSession; a second driver would get oth
 reach. Several notebooks can be open on a lab, but the second one to use `spark` gets a clear error – shut down
 the first notebook's kernel, or use another lab.
 
+## SQL cells: `%%sql`
+
+In a notebook on a *watsonx.data Spark* kernel, start a cell with `%%sql` to run Spark SQL:
+
+```sql
+%%sql
+SELECT channel, sum(sales) AS sales, sum(returns) AS returns
+FROM iceberg_demo.tpcds_sf10.sales_by_channel GROUP BY channel
+```
+
+- **Table** – sort by clicking a header, filter with the box above the table (all columns) or the boxes under the
+  headers (per column; numbers take `> 100`, `<= 5`, `= 3`, `!= 0`), 50 rows per page. Up to 1,000 rows come back
+  (`--limit N` to change); the note says when there were more.
+- **Chart** – drawn automatically when the result suits one: text + numbers → bar, date/time + numbers → line,
+  two numbers → scatter; several numeric columns become series, a second text column becomes colour, repeated
+  categories are summed. Numeric key columns (`…_sk`, `…_id`, `id`, `…_key`) aren't charted. No chart for one row,
+  more than 50 categories or nothing numeric. Charts are Vega-Lite, which JupyterLab renders itself.
+- The Spark DataFrame is kept as `_sql` (or `--var name`) for further work; `%sql SELECT …` is the one-line form.
+- Options (before the SQL): `--limit N`, `--chart auto|bar|line|scatter|none`, `--x col`, `--y col1,col2`,
+  `--var name`, `--no-table`. `wxd.show(df)` shows any Spark DataFrame the same way.
+
+Outside JupyterLab (Zeppelin, VS Code, saved notebooks on GitHub) the table falls back to plain HTML.
+
 ## How it works
 
 ```
