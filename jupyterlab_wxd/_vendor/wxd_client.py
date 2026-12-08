@@ -119,7 +119,10 @@ class WxdClient:
             method, f"{self.base_url}{path}", headers=headers, timeout=self.timeout, **kw
         )
         if r.status_code >= 400:
-            raise WxdError(f"{method} {path} failed ({r.status_code})", r.status_code, _body(r))
+            body = _body(r)
+            reason = error_reason(body)
+            raise WxdError(f"{method} {path} failed ({r.status_code})" + (f": {reason}" if reason else ""),
+                           r.status_code, body)
         if not r.content:
             return {}
         try:
@@ -329,6 +332,19 @@ class WxdClient:
         return self._request("DELETE", f"/v3/spark_engines/{engine_id}/applications/{app_id}")
 
 
+def error_reason(body: Any) -> str:
+    """watsonx.data's own explanation from an error body: "<message> [SPARK1314]", or ""."""
+    if not isinstance(body, dict):
+        return ""
+    errs = body.get("errors")
+    first = errs[0] if isinstance(errs, list) and errs and isinstance(errs[0], dict) else {}
+    msg = first.get("message") or body.get("message") or body.get("error") or ""
+    code = first.get("spark_error_code") or first.get("code") or ""
+    trace = body.get("trace") or first.get("trace") or ""
+    out = f"{msg} [{code}]" if msg and code else str(msg or "")
+    return f"{out} (trace ID {trace})" if out and trace else out
+
+
 def _body(r: requests.Response) -> Any:
     try:
         return r.json()
@@ -354,6 +370,13 @@ def engine_status(e: dict) -> str:
 
 def storage_name(s: dict) -> str | None:
     return s.get("display_name") or s.get("bucket_display_name") or s.get("bucket_name") or s.get("name")
+
+
+def storage_bucket(s: dict) -> str | None:
+    """The bucket behind a storage registration. Engine creation wants this as engine_home.storage_name – not
+    the registration's display name, which can differ (e.g. "iceberg_demo_bucket" for bucket "wx-data-…")."""
+    return ((s.get("connection") or {}).get("name") or s.get("bucket_name") or s.get("name")
+            or storage_name(s))
 
 
 # ================================================== engine creation & capacity (shared by app and sidebar)

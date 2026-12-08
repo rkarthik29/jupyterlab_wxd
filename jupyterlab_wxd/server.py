@@ -265,7 +265,7 @@ class EngineOptionsHandler(_Base):
             allowed = c.list_flavors() or None
         except Exception:  # noqa: BLE001 - not every instance offers the list
             allowed = None
-        return {"storage": [n for n in (wc.storage_name(x) for x in c.list_storage()) if n],
+        return {"storage": [n for n in (wc.storage_bucket(x) for x in c.list_storage()) if n],
                 "node_flavors": wc.NODE_FLAVORS,
                 "dedicated_flavors": {f: wc.DEDICATED_FLAVORS.get(f) for f in (allowed or wc.DEDICATED_FLAVORS)}}
 
